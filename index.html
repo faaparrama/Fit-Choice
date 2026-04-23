@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FIT-Choice Assessment</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --maroon: #5D1725;
+            --white: #FFFFFF;
+            --light-gray: #f4f4f4;
+            --muted-gray: #e0e0e0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light-gray);
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--white);
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        h1, h2, h3 {
+            color: var(--maroon);
+        }
+
+        h1 {
+            border-bottom: 2px solid var(--maroon);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .progress-container {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .progress-container::before {
+            content: '';
+            background-color: var(--muted-gray);
+            position: absolute;
+            top: 50%;
+            left: 0;
+            transform: translateY(-50%);
+            height: 4px;
+            width: 100%;
+            z-index: 1;
+        }
+
+        .progress-step {
+            background-color: var(--muted-gray);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #666;
+            z-index: 2;
+            transition: 0.3s;
+        }
+
+        .progress-step.active {
+            background-color: var(--maroon);
+            color: var(--white);
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .item {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: #fafafa;
+            border-left: 4px solid var(--maroon);
+        }
+
+        .scale {
+            margin-top: 15px;
+        }
+
+        .slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #d3d3d3;
+            outline: none;
+            opacity: 0.8;
+            transition: opacity .2s;
+            margin: 10px 0;
+        }
+
+        .slider:hover {
+            opacity: 1;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--maroon);
+            cursor: pointer;
+        }
+
+        .slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--maroon);
+            cursor: pointer;
+        }
+
+        .button-group {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+        }
+
+        button {
+            background-color: var(--maroon);
+            color: var(--white);
+            border: none;
+            padding: 12px 24px;
+            font-size: 1em;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #4a121d;
+        }
+
+        button:disabled {
+            background-color: var(--muted-gray);
+            cursor: not-allowed;
+            color: #888;
+        }
+
+        #feedback {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .feedback-section {
+            background: #f9f9f9;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 6px;
+            border-left: 5px solid var(--maroon);
+        }
+
+        .chart-container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto 30px auto;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>FIT-Choice Reflection Tool</h1>
+        
+        <p style="margin-bottom: 25px; line-height: 1.6;">
+            Welcome to the FIT-Choice Reflection Tool. This assessment is designed to help you explore your core motivations and perceptions regarding a career in teaching. By responding candidly to the following statements, you will uncover whether your drive leans toward intrinsic value, social contribution, or personal utility. The results will challenge you to consider the realities of the teaching profession and offer customized insights and AI-driven prompts to help you build your self-efficacy and resilience. Let's get started!
+        </p>
+
+        <form id="fitForm">
+            <div class="progress-container" id="progressContainer">
+                <!-- Steps injected via JS -->
+            </div>
+
+            <div id="surveyContainer">
+                <!-- Pages injected via JS -->
+            </div>
+
+            <div class="button-group">
+                <button type="button" id="prevBtn" onclick="nextPrev(-1)" style="display:none;">Previous</button>
+                <button type="button" id="nextBtn" onclick="nextPrev(1)">Next</button>
+            </div>
+        </form>
+
+        <div id="feedback">
+            <div id="pdfContent" style="padding: 10px; background: white;">
+                <h2>Your FIT-Choice Profile</h2>
+                <p>Based on the FIT-Choice framework (Watt & Richardson) and Achievement Goal Theory (Butler), here is an analysis of your motivations and perceptions.</p>
+                
+                <div class="chart-container">
+                    <canvas id="radarChart"></canvas>
+                </div>
+
+                <div id="resultsContent"></div>
+            </div>
+            
+            <button onclick="downloadPDF()" style="margin-top: 20px; width: 100%; background-color: #2b2b2b;">Download Results as PDF</button>
+            <button onclick="location.reload()" style="margin-top: 10px; width: 100%;">Retake Assessment</button>
+        </div>
+    </div>
+
+    <script>
+        // Data Configuration
+        const GOOGLE_SCRIPT_URL = 'YOUR_WEB_APP_URL_HERE';
+
+        const questionsMaster = {
+            "Perceived teaching abilities": ["I have the qualities of a good teacher", "I have good teaching skills", "Teaching is a career suited to my abilities"],
+            "Intrinsic teaching value": ["I am interested in teaching", "I like teaching"],
+            "Shape future of children/adolescents": ["Teaching will allow me to shape child/adolescent values", "Teaching will allow me to influence the next generation"],
+            "Enhance social equity": ["Teaching will allow me to raise the ambitions of under-privileged youth", "Teaching will allow me to benefit the socially disadvantaged"],
+            "Make social contribution": ["Teaching allows me to provide a service to society", "Teachers make a worthwhile social contribution", "Teaching enables me to 'give back' to society"],
+            "Work with children/adolescents": ["I want a job that involves working with children/adolescents", "I want to work in a child/adolescent-centred environment", "I like working with children/adolescents"],
+            "Job security": ["Teaching will offer a steady career path", "Teaching will provide a reliable income", "Teaching will be a secure job"],
+            "Time for family": ["Part-time teaching could allow more family time", "Teaching hours will fit with the responsibilities of having a family", "School holidays will fit in with family commitments"],
+            "Prior teaching and learning experiences": ["I have had inspirational teachers", "I have had good teachers as role-models", "I have had positive learning experiences"],
+            "Social influences": ["My friends think I should become a teacher", "My family think I should become a teacher", "People I've worked with think I should become a teacher"],
+            "Expert career": ["Do you think teaching requires high levels of expert knowledge?", "Do you think teachers need high levels of technical knowledge?"],
+            "High demand": ["Do you think teachers have a heavy workload?", "Do you think teaching is emotionally demanding?", "Do you think teaching is hard work?"],
+            "Social status": ["Do you believe teachers are perceived as professionals?", "Do you believe teaching is perceived as a high-status occupation?", "Do you believe teaching is a well-respected career?", "Do you think teachers feel their occupation has high social status?"],
+            "Salary": ["Do you think teaching is well paid?", "Do you think teachers earn a good salary?"],
+            "Satisfaction": ["How satisfied are you with your choice of becoming a teacher?", "How happy are you with your decision to become a teacher?"]
+        };
+
+        const pages = [
+            {
+                title: "Intrinsic Values & Abilities",
+                description: "Scale: 1 (Not at all important/true) to 7 (Extremely important/true)",
+                dimensions: ["Intrinsic teaching value", "Perceived teaching abilities"]
+            },
+            {
+                title: "Social Utility Values",
+                description: "Scale: 1 (Not at all important/true) to 7 (Extremely important/true)",
+                dimensions: ["Shape future of children/adolescents", "Enhance social equity", "Make social contribution", "Work with children/adolescents"]
+            },
+            {
+                title: "Personal Utility & Background",
+                description: "Scale: 1 (Not at all important/true) to 7 (Extremely important/true)",
+                dimensions: ["Job security", "Time for family", "Prior teaching and learning experiences", "Social influences"]
+            },
+            {
+                title: "Perceptions & Satisfaction",
+                description: "Scale: 1 (Not at all important/true) to 7 (Extremely important/true)",
+                dimensions: ["Expert career", "High demand", "Social status", "Salary", "Satisfaction"]
+            }
+        ];
+
+        const normativeMeansUS = {
+            "Intrinsic teaching value": 5.77,
+            "Perceived teaching abilities": 5.83,
+            "Shape future of children/adolescents": 6.18,
+            "Enhance social equity": 5.42,
+            "Make social contribution": 6.06,
+            "Work with children/adolescents": 5.91,
+            "Job security": 5.09,
+            "Time for family": 4.48,
+            "Prior teaching and learning experiences": 5.73,
+            "Social influences": 3.73,
+            "Expert career": 5.41,
+            "High demand": 6.01,
+            "Social status": 4.33,
+            "Salary": 2.49,
+            "Satisfaction": 6.11
+        };
+
+        let currentTab = 0;
+        let itemCounter = 0;
+
+        // Initialization
+        function buildWizard() {
+            const progressContainer = document.getElementById('progressContainer');
+            const surveyContainer = document.getElementById('surveyContainer');
+
+            pages.forEach((page, index) => {
+                // Progress Step
+                progressContainer.innerHTML += `<div class="progress-step ${index === 0 ? 'active' : ''}" id="step-${index}">${index + 1}</div>`;
+
+                // Page HTML
+                let pageHTML = `
+                <div class="page ${index === 0 ? 'active' : ''}" id="page-${index}">
+                    <h2>${page.title}</h2>
+                    <p><em>${page.description}</em></p>`;
+
+                page.dimensions.forEach(dim => {
+                    const items = questionsMaster[dim];
+                    items.forEach(item => {
+                        itemCounter++;
+                        pageHTML += `
+                        <div class="item">
+                            <p><strong>${dim}:</strong> ${item}</p>
+                            <div class="scale">
+                                <div style="display: flex; justify-content: space-between; font-size: 0.85em; color: #666;">
+                                    <span>1 - Not at all</span>
+                                    <span>7 - Extremely</span>
+                                </div>
+                                <input type="range" name="${dim}|${itemCounter}" min="0" max="7" value="0" class="slider" oninput="updateSliderVal(this)">
+                                <div style="text-align: center; font-weight: 500; font-size: 1.1em; color: #888; margin-top: 5px;">Slide to select</div>
+                            </div>
+                        </div>`;
+                    });
+                });
+
+                pageHTML += `</div>`;
+                surveyContainer.innerHTML += pageHTML;
+            });
+        }
+
+        buildWizard();
+
+        // Navigation Logic
+        function nextPrev(n) {
+            const pagesDivs = document.getElementsByClassName("page");
+            
+            // Validate inputs before moving next
+            if (n == 1 && !validateForm()) return false;
+
+            pagesDivs[currentTab].classList.remove("active");
+            document.getElementById(`step-${currentTab}`).classList.remove("active");
+            
+            currentTab = currentTab + n;
+
+            if (currentTab >= pagesDivs.length) {
+                submitForm();
+                return false;
+            }
+
+            pagesDivs[currentTab].classList.add("active");
+            // Add active class to steps up to current
+            for(let i=0; i<=currentTab; i++) {
+                document.getElementById(`step-${i}`).classList.add("active");
+            }
+
+            // Update buttons
+            if (currentTab == 0) {
+                document.getElementById("prevBtn").style.display = "none";
+            } else {
+                document.getElementById("prevBtn").style.display = "inline";
+            }
+            if (currentTab == (pagesDivs.length - 1)) {
+                document.getElementById("nextBtn").innerHTML = "Submit Assessment";
+            } else {
+                document.getElementById("nextBtn").innerHTML = "Next";
+            }
+        }
+
+        function updateSliderVal(input) {
+            const display = input.nextElementSibling;
+            if (input.value === "0") {
+                display.innerText = "Slide to select";
+                display.style.color = "#888";
+            } else {
+                display.innerText = "Value: " + input.value;
+                display.style.color = "var(--maroon)";
+            }
+            input.closest('.item').style.borderLeft = "4px solid var(--maroon)";
+        }
+
+        function validateForm() {
+            const currentDiv = document.getElementsByClassName("page")[currentTab];
+            const items = currentDiv.getElementsByClassName("item");
+            let valid = true;
+            for (let i = 0; i < items.length; i++) {
+                const slider = items[i].querySelector('input[type="range"]');
+                if (slider.value === "0") {
+                    items[i].style.borderLeft = "4px solid red";
+                    valid = false;
+                } else {
+                    items[i].style.borderLeft = "4px solid var(--maroon)";
+                }
+            }
+            return valid;
+        }
+
+        // Processing & Rendering Logic
+        async function submitForm() {
+            document.getElementById('fitForm').style.display = 'none';
+            document.getElementById('feedback').style.display = 'block';
+
+            const form = document.getElementById('fitForm');
+            const dimensionScores = {};
+            const rawResponses = {};
+
+            const formData = new FormData(form);
+            for (let [key, value] of formData.entries()) {
+                const dimName = key.split('|')[0];
+                const score = parseInt(value);
+                rawResponses[key] = score;
+
+                if (!dimensionScores[dimName]) {
+                    dimensionScores[dimName] = { total: 0, count: 0 };
+                }
+                dimensionScores[dimName].total += score;
+                dimensionScores[dimName].count += 1;
+            }
+
+            const finalAverages = {};
+            for (const dim in dimensionScores) {
+                finalAverages[dim] = parseFloat((dimensionScores[dim].total / dimensionScores[dim].count).toFixed(2));
+            }
+
+            renderChart(finalAverages);
+            generateFeedback(finalAverages);
+
+            // Optional background save
+            try {
+                const payload = { timestamp: new Date().toISOString(), averages: finalAverages, raw: rawResponses };
+                fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+                });
+            } catch (e) {
+                console.error('Save failed', e);
+            }
+        }
+
+        function renderChart(userAverages) {
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            const labels = Object.keys(normativeMeansUS);
+            const normData = labels.map(l => normativeMeansUS[l]);
+            const userData = labels.map(l => userAverages[l] || 0);
+
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Your Scores',
+                            data: userData,
+                            backgroundColor: 'rgba(93, 23, 37, 0.4)', // Maroon
+                            borderColor: 'rgba(93, 23, 37, 1)',
+                            pointBackgroundColor: 'rgba(93, 23, 37, 1)',
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'US Pre-Service Mean (2012)',
+                            data: normData,
+                            backgroundColor: 'rgba(150, 150, 150, 0.2)',
+                            borderColor: 'rgba(150, 150, 150, 1)',
+                            pointBackgroundColor: 'rgba(150, 150, 150, 1)',
+                            borderDash: [5, 5],
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    scales: {
+                        r: {
+                            min: 1,
+                            max: 7,
+                            ticks: { stepSize: 1 }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'top' }
+                    }
+                }
+            });
+        }
+
+        function generateFeedback(avg) {
+            const content = document.getElementById('resultsContent');
+            let html = "";
+
+            // Intrinsic & Mastery Goals (Ruth Butler)
+            const intrinsic = avg["Intrinsic teaching value"] || 0;
+            const ability = avg["Perceived teaching abilities"] || 0;
+            html += `<div class="feedback-section">
+                <h3>Intrinsic Motivation & Achievement Goals</h3>
+                <p>Your Intrinsic Teaching Value score is <strong>${intrinsic}</strong> and Perceived Ability is <strong>${ability}</strong>.</p>`;
+            
+            if (intrinsic > 5) {
+                html += `<p>You have a strong internal drive for teaching. <strong>Dr. Ruth Butler's translation of Achievement Goal Theory (AGT)</strong> suggests that teachers thrive when they approach their career with <em>Mastery Goals</em>—a focus on developing their own pedagogical competence and understanding over time. Your high intrinsic value lays an excellent foundation for a mastery orientation.</p>`;
+            } else {
+                html += `<p>Your intrinsic motivation scores are moderate/low. <strong>Ruth Butler's Achievement Goal Theory</strong> distinguishes between <em>Mastery Goals</em> (developing your competence) and <em>Performance Avoidance Goals</em> (avoiding failure). If teaching does not inherently interest you, you might find yourself relying on performance-avoidance behaviors to manage the classroom. Consider deeply if teaching aligns with the areas where you naturally want to achieve mastery.</p>`;
+            }
+            html += `</div>`;
+
+            // Social Utility vs Work Demand Reality
+            const socialUtil = ((avg["Shape future of children/adolescents"] || 0) + (avg["Enhance social equity"] || 0) + (avg["Make social contribution"] || 0)) / 3;
+            const highDemand = avg["High demand"] || 0;
+
+            html += `<div class="feedback-section">
+                <h3>Social Impact vs. The "Reality Shock"</h3>
+                <p>Your average Social Utility (helping society/children) score is <strong>${socialUtil.toFixed(2)}</strong>. You perceive the demanding nature of the job at <strong>${highDemand}</strong>.</p>`;
+
+            if (socialUtil > 5.5) {
+                html += `<p>Like many pre-service teachers, you are strongly motivated by altruism. However, the Teacher Motivation literature frequently discusses the "Reality Shock" that occurs when the profound desire to shape futures collides with administrative burdens and emotional labor (as reflected in your demand perception). To prevent burnout, you must build <strong>self-efficacy and adaptive coping strategies</strong>—learning to celebrate small, incremental student victories rather than expecting systemic change overnight.</p>`;
+            } else {
+                html += `<p>Your motivations are less anchored in social utility compared to normative samples. While passion for subject matter is critical, the emotional resilience required to navigate high task demands often draws upon a teacher's sense of social purpose. Ensure you have clear, realistic reasons grounding your commitment when the workload peaks.</p>`;
+            }
+            html += `</div>`;
+
+            // Personal Utility & Retention
+            const extrinsic = ((avg["Job security"] || 0) + (avg["Time for family"] || 0)) / 2;
+            html += `<div class="feedback-section">
+                <h3>Extrinsic Factors & Longevity</h3>
+                <p>Your Personal Utility value (Job Security & Family Time) score is <strong>${extrinsic.toFixed(2)}</strong>.</p>`;
+                
+            if (extrinsic > 5.5 && intrinsic < 5) {
+                html += `<p>Your scores indicate a strong preference for the extrinsic benefits of teaching. A critical perspective requires you to evaluate whether these benefits truly outweigh the high demands. Research consistently shows that reliance on extrinsic motives without complementary intrinsic or social values can lead to diminished commitment and emotional exhaustion.</p>`;
+            } else {
+                html += `<p>You place a balanced emphasis on the structural benefits of teaching. Maintaining healthy boundaries and advocating for your personal time are vital adaptive strategies. Recognizing teaching as both a calling and a profession is essential for long-term psychological well-being.</p>`;
+            }
+            html += `</div>`;
+
+            // AI Prompts Integration
+            html += `<div class="feedback-section" style="background:#eef7fa; border-left: 5px solid #0077b6;">
+                <h3>Explore Further with AI</h3>
+                <p>Use these prompts with ChatGPT, Claude, or your preferred AI to dive deeper into your profile:</p>
+                <ul style="padding-left: 20px;">`;
+                
+            if (intrinsic > 5) {
+                html += `<li style="margin-bottom: 10px;"><em>"Act as an expert teacher mentor. My primary motivation for teaching is intrinsic value and perceived ability, but I know the job is highly demanding. What are 3 mastery-based strategies I can use in a busy classroom to ensure my passion doesn't burn out?"</em></li>`;
+            }
+            if (socialUtil > 5.5) {
+                html += `<li style="margin-bottom: 10px;"><em>"Act as an educational coach. I am highly motivated by shaping the future and enhancing social equity, but I am worried about the administrative and emotional burden. What are practical boundaries I can set early in my career to protect my social mission and avoid the 'reality shock'?"</em></li>`;
+            }
+            if (extrinsic > 5 || (intrinsic < 5 && socialUtil < 5)) {
+                html += `<li style="margin-bottom: 10px;"><em>"Act as a career counselor. I value the job security, salary, and family time aspects of teaching. However, teaching is known for heavy 'emotional labor'. Given my motivations, what specific questions should I ask during a school interview to find a district culture that truly respects work-life balance?"</em></li>`;
+            }
+            if (highDemand > 5) {
+                html += `<li style="margin-bottom: 10px;"><em>"Act as a professional development trainer. I perceive the teaching profession as highly demanding and emotionally taxing. Can you provide 3 actionable routines I can build into my daily schedule to help regulate emotional exhaustion?"</em></li>`;   
+            }
+
+            html += `</ul></div>`;
+
+            content.innerHTML = html;
+        }
+
+        function downloadPDF() {
+            const element = document.getElementById('pdfContent');
+            const opt = {
+                margin:       0.5,
+                filename:     'FIT-Choice_Results.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2 },
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+
+    </script>
+</body>
+</html>
